@@ -11,7 +11,9 @@ RSpec.describe Movement, type: :model do
 
     describe "db columns" do
         it { is_expected.to have_db_column(:user_id).of_type(:integer).with_options(null: false) }
-        it { is_expected.to have_db_column(:kind).of_type(:enum).with_options(null: false) }
+        it { is_expected.to have_db_column(:type).of_type(:string).with_options(null: false) }
+        it { is_expected.not_to have_db_column(:kind) }
+        it { is_expected.to have_db_column(:reimbursed_amount).of_type(:decimal).with_options(null: false, default: "0.0", precision: 12, scale: 2) }
         it { is_expected.to have_db_column(:date).of_type(:date).with_options(null: false) }
         it { is_expected.to have_db_column(:description).of_type(:string).with_options(null: false) }
         it { is_expected.to have_db_column(:amount).of_type(:decimal).with_options(null: false, precision: 12, scale: 2) }
@@ -33,7 +35,6 @@ RSpec.describe Movement, type: :model do
 
         # update_column skips the model validations, so only the Postgres enum type stands in the way.
         {
-            kind: "gift",
             currency: "EUR",
             payment_method: "bitcoin",
             credit_card: "mastercard"
@@ -45,11 +46,27 @@ RSpec.describe Movement, type: :model do
         end
     end
 
-    describe "kind" do
-        it { expect(build :movement, kind: "income").to be_valid }
-        it { expect(build :movement, kind: "expense").to be_valid }
-        it { expect(build :movement, kind: "other").to be_invalid }
-        it { expect(build :movement, kind: nil).to be_invalid }
+    describe "STI" do
+        it { expect(build :movement, kind: "income").to be_an(Income).and be_valid }
+        it { expect(build :movement, kind: "expense").to be_an(Expense).and be_valid }
+        it { expect(Expense.new.kind).to eq "expense" }
+        it { expect(Income.new.kind).to eq "income" }
+        it { expect(Movement.class_for_kind("income")).to eq Income }
+        it { expect(Movement.class_for_kind("transfer")).to be_nil }
+
+        it "can't be saved as the base class" do
+            movement = build :movement, :without_category, kind: "other"
+            expect(movement).to be_instance_of(Movement)
+            expect(movement).to be_invalid
+            expect(movement.errors[:kind]).to include("must be one of: income, expense")
+        end
+
+        it "loads each row as its subclass" do
+            expense = create :expense
+            income = create :income
+            expect(Movement.find(expense.id)).to be_an(Expense)
+            expect(Movement.find(income.id)).to be_an(Income)
+        end
     end
 
     describe "payment_method" do
@@ -102,84 +119,6 @@ RSpec.describe Movement, type: :model do
 
         it { expect(build :movement, user: user, event: create(:event, user: user)).to be_valid }
         it { expect(build :movement, user: user, event: create(:event)).to be_invalid }
-    end
-
-    describe "offset_data" do
-        let(:user) { create :user }
-        let(:expense) { create :movement, user: user, amount: 10_000 }
-        let(:offset_data) { { target_type: "movement", target_id: expense.id, amount: "4000" } }
-
-        def reimbursement(**attributes)
-            build :movement, :income, :without_category, user: user, amount: 4000, offset_data: offset_data, **attributes
-        end
-
-        it { expect(reimbursement).to be_valid }
-        it { expect(build :movement, offset_data: nil).to be_valid }
-
-        it "normalizes the target id and amount" do
-            movement = reimbursement
-            movement.offset_data = { "target_type" => "movement", "target_id" => expense.id.to_s, "amount" => 4000, "extra" => 1 }
-            expect(movement.offset_data).to eq("target_type" => "movement", "target_id" => expense.id, "amount" => "4000.00")
-        end
-
-        it "can offset an event or an expense category" do
-            expect(reimbursement(offset_data: { target_type: "event", target_id: create(:event, user: user).id, amount: 100 })).to be_valid
-            expect(reimbursement(offset_data: { target_type: "category", target_id: create(:category, user: user).id, amount: 100 })).to be_valid
-        end
-
-        {
-            "is only allowed on income movements" => { kind: "expense" },
-            "must be an object" => { offset_data: "movement" },
-            "target_type must be one of: movement, event, category" => { offset_data: { target_type: "user", target_id: 1, amount: 1 } },
-            "target_id must be an integer" => { offset_data: { target_type: "movement", target_id: "abc", amount: 1 } },
-            "amount must be a number greater than 0" => { offset_data: { target_type: "movement", target_id: 1, amount: -1 } },
-            "amount can't exceed the movement amount" => { amount: 100 }
-        }.each do |message, attributes|
-            it "is invalid when #{message}" do
-                movement = reimbursement(**attributes)
-                expect(movement).to be_invalid
-                expect(movement.errors[:offset_data]).to include(message)
-            end
-        end
-
-        it "still checks the target when another attribute is invalid" do
-            movement = reimbursement(description: nil, offset_data: { target_type: "movement", target_id: create(:movement).id, amount: 1 })
-            expect(movement).to be_invalid
-            expect(movement.errors[:offset_data]).to include("target must be an expense of the same user")
-        end
-
-        it "doesn't raise without a user" do
-            expect(reimbursement(user: nil)).to be_invalid
-        end
-
-        context "when the target isn't an expense of the same user" do
-            it "is invalid for a movement of another user" do
-                movement = reimbursement(offset_data: { target_type: "movement", target_id: create(:movement).id, amount: 1 })
-                expect(movement).to be_invalid
-                expect(movement.errors[:offset_data]).to include("target must be an expense of the same user")
-            end
-
-            it "is invalid for an income movement" do
-                income = create :movement, :income, :without_category, user: user
-                movement = reimbursement(offset_data: { target_type: "movement", target_id: income.id, amount: 1 })
-                expect(movement).to be_invalid
-                expect(movement.errors[:offset_data]).to include("target must be an expense of the same user")
-            end
-        end
-
-        describe ".offsetting and .offset_total" do
-            let!(:first) { create :movement, :reimbursement, user: user, offset_target: expense, amount: 1500 }
-            let!(:second) { create :movement, :reimbursement, user: user, offset_target: expense, amount: 2500.5 }
-            let!(:other) { create :movement, :reimbursement, user: user, amount: 999 }
-
-            it "finds the reimbursements of a target with the @> operator" do
-                expect(Movement.offsetting("movement", expense.id)).to contain_exactly(first, second)
-            end
-
-            it "adds up the reimbursed amount from the json" do
-                expect(Movement.offset_total("movement", expense.id)).to eq BigDecimal("4000.50")
-            end
-        end
     end
 
     describe "scopes" do

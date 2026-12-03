@@ -28,6 +28,11 @@ module Swagger
 				beneficiary: { type: :string, nullable: true },
 				notes: { type: :string, nullable: true },
 				shared: { type: :boolean },
+				reimbursed_amount: {
+					type: :string,
+					example: "0.00",
+					description: "Only meaningful on expenses: total of the reimbursements that offset it (read only)"
+				},
 				offset_data: {
 					type: :object,
 					nullable: true,

@@ -117,6 +117,11 @@
           "shared": {
             "type": "boolean"
           },
+          "reimbursed_amount": {
+            "type": "string",
+            "example": "0.00",
+            "description": "Only meaningful on expenses: total of the reimbursements that offset it (read only)"
+          },
           "offset_data": {
             "type": "object",
             "nullable": true,
@@ -776,7 +781,7 @@
             ]
           }
         ],
-        "description": "Deletes a movement of the logged user",
+        "description": "Deletes a movement of the logged user. Deleting an expense also deletes its reimbursements, in the same transaction.",
         "tags": [
           "Movements"
         ],
@@ -817,6 +822,172 @@
                     "error"
                   ]
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/movements/{movement_id}/reimbursements": {
+      "parameters": [
+        {
+          "name": "movement_id",
+          "in": "path",
+          "schema": {
+            "type": "integer"
+          },
+          "description": "Id of the expense to reimburse",
+          "required": true
+        }
+      ],
+      "post": {
+        "summary": "Reimburse an expense",
+        "security": [
+          {
+            "token_header": [
+
+            ]
+          }
+        ],
+        "description": "Creates an income that offsets part of an expense and updates the expense's reimbursed_amount. The income always takes the expense currency. Both writes happen in one transaction: if any of them fails, nothing is saved.",
+        "tags": [
+          "Movements"
+        ],
+        "parameters": [
+
+        ],
+        "responses": {
+          "201": {
+            "description": "Reimbursement created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/movement"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Expense not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid reimbursement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing amount",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "example": 4000
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Defaults to today"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Defaults to \"Reintegro: <expense description>\""
+                  },
+                  "beneficiary": {
+                    "type": "string",
+                    "description": "Who is reimbursing"
+                  },
+                  "payment_method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "debit_card",
+                      "credit_card",
+                      "transfer",
+                      "other"
+                    ],
+                    "description": "How the money came back"
+                  },
+                  "credit_card": {
+                    "type": "string",
+                    "enum": [
+                      "visa",
+                      "amex",
+                      "mercado_pago",
+                      "other"
+                    ],
+                    "description": "Required when payment_method is credit_card"
+                  }
+                },
+                "required": [
+                  "amount"
+                ]
               }
             }
           }

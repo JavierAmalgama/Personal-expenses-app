@@ -32,8 +32,8 @@ end
     category: [ "Suscripciones" ], payment_method: "credit_card", credit_card: "visa" }
 ].each do |attributes|
   category = demo_category(user, attributes[:kind], *attributes[:category])
-  user.movements.find_or_create_by!(attributes.slice(:date, :description)) do |movement|
-    movement.assign_attributes(attributes.merge(category: category))
+  Movement.class_for_kind(attributes[:kind]).where(user: user).find_or_create_by!(attributes.slice(:date, :description)) do |movement|
+    movement.assign_attributes(attributes.except(:kind).merge(category: category))
   end
 end
 

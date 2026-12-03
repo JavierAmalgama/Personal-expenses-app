@@ -2,7 +2,7 @@ require "swagger_helper"
 
 RSpec.describe MovementsController, type: :request do
     movement_body_properties = {
-        kind: { type: :string, enum: Movement.kinds.keys },
+        kind: { type: :string, enum: Movement::KINDS.keys },
         date: { type: :string, format: :date },
         description: { type: :string },
         amount: { type: :number },
@@ -17,7 +17,7 @@ RSpec.describe MovementsController, type: :request do
         offset_data: {
             type: :object,
             properties: {
-                target_type: { type: :string, enum: Movement::OFFSET_TARGETS.keys },
+                target_type: { type: :string, enum: Income::OFFSET_TARGETS.keys },
                 target_id: { type: :integer },
                 amount: { type: :number }
             }
@@ -33,7 +33,7 @@ RSpec.describe MovementsController, type: :request do
             parameter name: :month, in: :query, required: false, schema: { type: :string, example: "2026-10" }
             parameter name: :category_id, in: :query, required: false, schema: { type: :integer },
                 description: "Includes the movements of its subcategories"
-            parameter name: :kind, in: :query, required: false, schema: { type: :string, enum: Movement.kinds.keys }
+            parameter name: :kind, in: :query, required: false, schema: { type: :string, enum: Movement::KINDS.keys }
 
             let(:month) { nil }
             let(:category_id) { nil }
@@ -376,6 +376,16 @@ RSpec.describe MovementsController, type: :request do
                         category: movement.category
                     )
                 end
+
+                context "when the kind changes" do
+                    let(:movement_params) { { kind: "income", category_id: nil } }
+
+                    it "turns the expense into an income" do
+                        send_request
+                        expect(Movement.find(movement.id)).to be_an(Income)
+                        expect(JSON.parse(response.body)["kind"]).to eq "income"
+                    end
+                end
             end
 
             response 422, "Invalid movement" do
@@ -383,6 +393,41 @@ RSpec.describe MovementsController, type: :request do
                 schema error_response_schema
 
                 let(:movement_params) { { amount: 0 } }
+
+                context "when a reimbursement is edited over the expense total" do
+                    let(:expense) { create :expense, user: owner, amount: 10_000 }
+                    let(:movement) { create :movement, :reimbursement, user: owner, offset_target: expense, amount: 7000 }
+                    let(:movement_params) { { amount: 12_000 } }
+
+                    it "rejects it and keeps the expense total" do
+                        send_request
+                        expect(response_error["details"]["offset_data"]).to include(a_string_matching(/exceeds what is left/))
+                        expect(expense.reload.reimbursed_amount).to eq 7000
+                    end
+                end
+
+                context "when a reimbursed expense is lowered below its reimbursements" do
+                    let(:movement) { create :expense, user: owner, amount: 10_000 }
+                    let(:movement_params) { { amount: 5000 } }
+
+                    before { create :movement, :reimbursement, user: owner, offset_target: movement, amount: 6000 }
+
+                    it "rejects it and keeps the amount" do
+                        send_request
+                        expect(response_error["details"]["amount"]).to include(a_string_matching(/already reimbursed/))
+                        expect(movement.reload.amount).to eq 10_000
+                    end
+                end
+
+                context "when the new kind doesn't match the category" do
+                    let(:movement_params) { { kind: "income" } }
+
+                    it "keeps it as an expense" do
+                        send_request
+                        expect(response_error["details"]).to include("category")
+                        expect(Movement.find(movement.id)).to be_an(Expense)
+                    end
+                end
 
                 it "doesn't update the movement" do
                     send_request
@@ -396,7 +441,7 @@ RSpec.describe MovementsController, type: :request do
 
         delete "Delete movement" do
             security [ token_header: [] ]
-            description "Deletes a movement of the logged user"
+            description "Deletes a movement of the logged user. Deleting an expense also deletes its reimbursements, in the same transaction."
             tags "Movements"
 
             response 204, "Movement deleted" do
@@ -406,6 +451,16 @@ RSpec.describe MovementsController, type: :request do
                     send_request
                     expect(Movement.exists?(movement.id)).to eq false
                     expect_no_content_response
+                end
+
+                context "when the expense has reimbursements" do
+                    let!(:reimbursement) { create :movement, :reimbursement, user: owner, offset_target: movement, amount: 500 }
+
+                    it "deletes its reimbursements too" do
+                        send_request
+                        expect(Movement.exists?(reimbursement.id)).to eq false
+                        expect_no_content_response
+                    end
                 end
             end
 
