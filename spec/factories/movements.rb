@@ -1,7 +1,12 @@
 FactoryBot.define do
     factory :movement do
+        transient do
+            kind { "expense" }
+        end
+
+        initialize_with { Movement.class_for_kind(kind)&.new || Movement.new }
+
         user
-        kind { "expense" }
         date { Date.current }
         sequence(:description) { |n| "movement #{n}" }
         amount { 1500.50 }
@@ -17,13 +22,16 @@ FactoryBot.define do
         end
 
         trait :reimbursement do
-            income
+            kind { "income" }
             transient do
                 offset_target { association :movement, user: user }
             end
             offset_data {
-                { target_type: offset_target.class.name.underscore, target_id: offset_target.id, amount: amount }
+                { target_type: "movement", target_id: offset_target.id, amount: amount }
             }
         end
+
+        factory :expense
+        factory :income, traits: [ :income ]
     end
 end

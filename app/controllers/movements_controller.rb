@@ -8,12 +8,15 @@ class MovementsController < ApplicationController
     end
 
     def create
-        render_created @logged_user.movements.create!(movement_params)
+        # An unknown kind falls back to the base class, which fails validation along with the other fields.
+        klass = Movement.class_for_kind(params[:kind]) || Movement
+        render_created klass.create!(movement_params.merge(user: @logged_user))
     end
 
     def update
-        movement.update!(movement_params)
-        render_object movement
+        record = params[:kind].present? ? movement.becomes!(movement_class) : movement
+        record.update!(movement_params)
+        render_object record
     end
 
     def destroy
@@ -42,14 +45,18 @@ class MovementsController < ApplicationController
     end
 
     def validated_kind
-        return params[:kind] if Movement.kinds.key?(params[:kind])
+        return params[:kind] if Movement::KINDS.key?(params[:kind])
 
-        raise InvalidParameterError.new("kind must be one of: #{Movement.kinds.keys.join(', ')}",
+        raise InvalidParameterError.new("kind must be one of: #{Movement::KINDS.keys.join(', ')}",
             details: { kind: params[:kind] })
     end
 
+    def movement_class
+        Movement.class_for_kind(validated_kind)
+    end
+
     def movement_params
-        params.permit(:kind, :date, :description, :amount, :currency, :category_id,
+        params.permit(:date, :description, :amount, :currency, :category_id,
             :event_id, :payment_method, :credit_card, :beneficiary, :notes, :shared,
             offset_data: [ :target_type, :target_id, :amount ])
     end

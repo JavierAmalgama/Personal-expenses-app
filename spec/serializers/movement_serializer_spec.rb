@@ -19,7 +19,8 @@ RSpec.describe MovementSerializer do
         beneficiary: nil,
         notes: "una nota",
         shared: false,
-        offset_data: nil
+        offset_data: nil,
+        reimbursed_amount: "0.00"
     } }
     let(:serialized_object) { movement.serialize }
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_05_120200) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_24_120200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -43,7 +43,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_05_120200) do
 
   create_table "movements", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.enum "kind", null: false, enum_type: "movement_kind"
     t.date "date", null: false
     t.string "description", null: false
     t.decimal "amount", precision: 12, scale: 2, null: false
@@ -58,10 +57,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_05_120200) do
     t.bigint "category_id"
     t.bigint "event_id"
     t.jsonb "offset_data"
+    t.string "type", null: false
+    t.decimal "reimbursed_amount", precision: 12, scale: 2, default: "0.0", null: false
     t.index ["category_id"], name: "index_movements_on_category_id"
     t.index ["event_id"], name: "index_movements_on_event_id"
     t.index ["offset_data"], name: "index_movements_on_offset_data", opclass: :jsonb_path_ops, using: :gin
     t.index ["user_id", "date"], name: "index_movements_on_user_id_and_date"
+    t.index ["user_id", "type"], name: "index_movements_on_user_id_and_type"
   end
 
   create_table "user_settings", force: :cascade do |t|
