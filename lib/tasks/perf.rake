@@ -5,7 +5,7 @@ namespace :perf do
 
     count = Integer(args[:count] || 100_000)
     users = Array.new(20) do |i|
-      User.find_or_create_by!(email: "perf-#{i}@finances.test") { |u| u.name = "Perf #{i}" }
+      User.find_or_create_by!(email: "perf-#{i}@finances.test") { |u| u.name = "Perf #{i}"; u.password = "perf-password-123" }
     end
     now = Time.current
     random = Random.new(42)

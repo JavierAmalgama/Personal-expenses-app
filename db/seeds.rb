@@ -1,16 +1,12 @@
-# Idempotent: creates a demo user with a fixed, non-expiring token so the API can be
-# used from Swagger (/api-docs) and the front without a login endpoint.
-DEV_TOKEN = ENV.fetch("DEV_API_TOKEN", "dev-token-123!")
+DEMO_PASSWORD = ENV.fetch("DEMO_PASSWORD", "demo-password-123")
 
 user = User.find_or_create_by!(email: "demo@finances.test") do |u|
   u.name = "Demo"
+  u.password = DEMO_PASSWORD
 end
+user.update!(password: DEMO_PASSWORD) unless user.authenticate(DEMO_PASSWORD)
 
-UsersToken.find_or_create_by!(token: DEV_TOKEN) do |t|
-  t.user = user
-end
-
-puts "Demo user: #{user.email} — Authorization: #{DEV_TOKEN}"
+puts "Demo user: #{user.email} / #{DEMO_PASSWORD} — log in with POST /session"
 
 def demo_category(user, kind, name, subcategory = nil)
   root = user.categories.find_or_create_by!(name: name, parent: nil) { |c| c.kind = kind }

@@ -3,7 +3,7 @@ require "swagger_helper"
 RSpec.describe CategoriesController, type: :request do
     path "/categories" do
         get "Get categories" do
-            security [ token_header: [] ]
+            security [ bearer_auth: [] ]
             description "Returns the logged user's categories and subcategories, ordered by name"
             tags "Categories"
 
@@ -15,7 +15,7 @@ RSpec.describe CategoriesController, type: :request do
                 include_context "with valid token"
                 schema raw_collection_schema(:category)
 
-                let(:user) { token.user }
+                let(:user) { logged_user }
                 let!(:housing) { create :category, user: user, name: "Vivienda" }
                 let!(:rent) { create :category, user: user, name: "Alquiler", parent: housing }
                 let!(:salary) { create :category, user: user, name: "Sueldo", kind: "income" }

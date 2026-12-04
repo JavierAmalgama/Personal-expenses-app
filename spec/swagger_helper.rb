@@ -31,10 +31,10 @@ RSpec.configure do |config|
 						components: {
 							schemas: swagger_definitions,
 							securitySchemes: {
-								token_header: {
-									type: :apiKey,
-									in: :header,
-       								name: :Authorization
+								bearer_auth: {
+									type: :http,
+									scheme: :bearer,
+       								bearerFormat: :JWT
 								}
 							}
 						},

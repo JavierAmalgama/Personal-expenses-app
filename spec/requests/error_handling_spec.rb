@@ -1,8 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Error handling", type: :request do
-    let(:token) { create :users_token }
-    let(:headers) { { "Authorization" => token.token, "Content-Type" => "application/json" } }
+    let(:headers) { { "Authorization" => bearer(access_token_for(create(:user))), "Content-Type" => "application/json" } }
 
     def response_error
         JSON.parse(response.body)["error"]

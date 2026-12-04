@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_24_120200) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_04_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -66,6 +66,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_24_120200) do
     t.index ["user_id", "type"], name: "index_movements_on_user_id_and_type"
   end
 
+  create_table "refresh_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "token_digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "revoked_at"
+    t.index ["token_digest"], name: "index_refresh_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_refresh_tokens_on_user_id"
+  end
+
   create_table "user_settings", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.decimal "monthly_budget", precision: 12, scale: 2
@@ -80,17 +91,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_24_120200) do
     t.string "email", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "password_digest"
     t.index ["email"], name: "index_users_on_email", unique: true
-  end
-
-  create_table "users_tokens", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.string "token", null: false
-    t.datetime "valid_until"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["token"], name: "index_users_tokens_on_token", unique: true
-    t.index ["user_id"], name: "index_users_tokens_on_user_id"
   end
 
   add_foreign_key "categories", "categories", column: "parent_id", on_delete: :cascade
@@ -99,6 +101,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_24_120200) do
   add_foreign_key "movements", "categories", on_delete: :nullify
   add_foreign_key "movements", "events", on_delete: :nullify
   add_foreign_key "movements", "users", on_delete: :cascade
+  add_foreign_key "refresh_tokens", "users", on_delete: :cascade
   add_foreign_key "user_settings", "users", on_delete: :cascade
-  add_foreign_key "users_tokens", "users", on_delete: :cascade
 end
