@@ -2,8 +2,8 @@
 
 API Rails 7.1 (modo API) + PostgreSQL para una herramienta de seguimiento de gastos personales.
 Es el punto de partida de la capacitación de backend: trae la infraestructura armada
-(autenticación por token, helpers de render, manejo de errores, RSpec + rswag + FactoryBot)
-y solo los modelos `User` y `UsersToken`. El dominio de finanzas se construye siguiendo
+(autenticación, helpers de render, manejo de errores, RSpec + rswag + FactoryBot)
+y solo los modelos `User` y `RefreshToken`. El dominio de finanzas se construye siguiendo
 [ROADMAP.md](ROADMAP.md).
 
 ## Requisitos
@@ -20,8 +20,8 @@ cp .env.example .env          # completar con las credenciales de tu Postgres
 bin/rails db:prepare db:seed
 ```
 
-El seed crea el usuario `demo@finances.test` con el token `dev-token-123!` (no vence),
-configurable con `DEV_API_TOKEN`.
+El seed crea el usuario `demo@finances.test` con la password `demo-password-123`
+(configurable con `DEMO_PASSWORD`). Para usar la API, primero hacé login con `POST /session`.
 
 ## Correr
 
@@ -31,8 +31,12 @@ bin/rails server -b 0.0.0.0   # 0.0.0.0 para que lleguen el emulador Android y c
 
 - `GET /up` — health check (sin token)
 - `GET /api-docs` — Swagger UI
-- El resto de los endpoints exige el header `Authorization: <token>`:
-  sin header → `401`, token inexistente o vencido → `403`.
+- `POST /session` (login), `POST /session/refresh` y `POST /users` (signup) son públicos.
+- El resto exige `Authorization: Bearer <access_token>`. Sin header → `401 missing_token`,
+  token inválido → `401 invalid_token`, vencido → `401 expired_token` (el cliente hace refresh).
+- Access token: JWT de 15 minutos. Refresh token: 30 días, se rota en cada uso.
+  Detalle y justificación en [`docs/explain/session-7.md`](docs/explain/session-7.md).
+- `JWT_SECRET` firma los access tokens (si falta, usa `secret_key_base`).
 
 CORS permite cualquier puerto de `localhost` (`config/initializers/cors.rb`) para el front web.
 
@@ -75,7 +79,7 @@ Errores: `RecordInvalid` → `422 invalid_record`, `RecordNotFound` → `404 rec
 
 ```mermaid
 erDiagram
-    users ||--o{ users_tokens : "se autentica con"
+    users ||--o{ refresh_tokens : "mantiene sesión con"
     users ||--o{ movements : registra
     users ||--o{ categories : define
     users ||--o{ events : organiza
@@ -88,12 +92,14 @@ erDiagram
         bigint id PK
         string name
         string email UK
+        string password_digest
     }
-    users_tokens {
+    refresh_tokens {
         bigint id PK
         bigint user_id FK
-        string token UK
-        datetime valid_until
+        string token_digest UK
+        datetime expires_at
+        datetime revoked_at
     }
     categories {
         bigint id PK

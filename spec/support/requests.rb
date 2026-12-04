@@ -69,7 +69,23 @@ module Requests
 		expect_response(error: { code: code, message: message, details: details })
 	end
 
+	def response_json
+		JSON.parse(response.body)
+	end
+
 	def response_error
-		JSON.parse(response.body)["error"]
+		response_json["error"]
+	end
+
+	def bearer(token)
+		"Bearer #{token}"
+	end
+
+	def access_token_for(user)
+		AccessToken.encode(user).first
+	end
+
+	def forged_access_token(user)
+		JWT.encode({ sub: user.id, exp: 10.minutes.from_now.to_i }, "not-our-secret", AccessToken::ALGORITHM)
 	end
 end

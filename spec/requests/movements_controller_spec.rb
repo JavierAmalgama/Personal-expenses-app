@@ -26,7 +26,7 @@ RSpec.describe MovementsController, type: :request do
 
     path "/movements" do
         get "Get movements" do
-            security [ token_header: [] ]
+            security [ bearer_auth: [] ]
             description "Returns the logged user's movements, newest first. Filters can be combined."
             tags "Movements"
 
@@ -43,7 +43,7 @@ RSpec.describe MovementsController, type: :request do
                 include_context "with valid token"
                 schema raw_collection_schema(:movement)
 
-                let(:user) { token.user }
+                let(:user) { logged_user }
                 let(:housing) { create :category, user: user, name: "Vivienda" }
                 let(:rent) { create :category, user: user, name: "Alquiler", parent: housing }
                 let!(:october_rent) { create :movement, user: user, date: Date.new(2026, 10, 5), category: rent }
@@ -141,7 +141,7 @@ RSpec.describe MovementsController, type: :request do
         end
 
         post "Create movement" do
-            security [ token_header: [] ]
+            security [ bearer_auth: [] ]
             description "Creates a movement for the logged user"
             tags "Movements"
 
@@ -171,7 +171,7 @@ RSpec.describe MovementsController, type: :request do
 
             response 201, "Movement created" do
                 include_context "with valid token"
-                let(:token) { create :users_token, user: user }
+                let(:logged_user) { user }
                 schema raw_object_schema(:movement)
 
                 let(:created_movement) { Movement.last }
@@ -184,7 +184,7 @@ RSpec.describe MovementsController, type: :request do
                 it "assigns attributes correctly" do
                     send_request
                     expect(created_movement).to have_attributes(
-                        user: token.user,
+                        user: logged_user,
                         kind: "expense",
                         date: Date.new(2026, 10, 14),
                         description: "Compra semanal",
@@ -222,7 +222,7 @@ RSpec.describe MovementsController, type: :request do
 
             response 422, "Invalid movement" do
                 include_context "with valid token"
-                let(:token) { create :users_token, user: user }
+                let(:logged_user) { user }
                 schema error_response_schema
 
                 context "with several invalid fields" do
@@ -299,7 +299,7 @@ RSpec.describe MovementsController, type: :request do
 
         shared_context "as the movement owner" do
             include_context "with valid token"
-            let(:token) { create :users_token, user: owner }
+            let(:logged_user) { owner }
         end
 
         shared_examples "not found movement" do
@@ -328,7 +328,7 @@ RSpec.describe MovementsController, type: :request do
         end
 
         get "Get specific movement" do
-            security [ token_header: [] ]
+            security [ bearer_auth: [] ]
             description "Returns a movement of the logged user"
             tags "Movements"
 
@@ -347,7 +347,7 @@ RSpec.describe MovementsController, type: :request do
         end
 
         patch "Update movement" do
-            security [ token_header: [] ]
+            security [ bearer_auth: [] ]
             description "Updates a movement of the logged user"
             tags "Movements"
 
@@ -440,7 +440,7 @@ RSpec.describe MovementsController, type: :request do
         end
 
         delete "Delete movement" do
-            security [ token_header: [] ]
+            security [ bearer_auth: [] ]
             description "Deletes a movement of the logged user. Deleting an expense also deletes its reimbursements, in the same transaction."
             tags "Movements"
 

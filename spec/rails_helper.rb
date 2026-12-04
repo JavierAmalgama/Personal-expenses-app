@@ -43,6 +43,7 @@ RSpec.configure do |config|
 	config.extend Blobs
 	config.include Blobs
 	config.include ActiveRecordHelper
+	config.include ActiveSupport::Testing::TimeHelpers
 
 	if Bullet.enable?
 		config.before(:each) do

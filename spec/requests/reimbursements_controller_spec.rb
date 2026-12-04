@@ -5,7 +5,7 @@ RSpec.describe ReimbursementsController, type: :request do
         parameter name: :movement_id, in: :path, schema: { type: :integer }, description: "Id of the expense to reimburse"
 
         post "Reimburse an expense" do
-            security [ token_header: [] ]
+            security [ bearer_auth: [] ]
             description "Creates an income that offsets part of an expense and updates the expense's reimbursed_amount. " \
                 "The income always takes the expense currency. " \
                 "Both writes happen in one transaction: if any of them fails, nothing is saved."
@@ -31,7 +31,7 @@ RSpec.describe ReimbursementsController, type: :request do
 
             shared_context "as the expense owner" do
                 include_context "with valid token"
-                let(:token) { create :users_token, user: owner }
+                let(:logged_user) { owner }
             end
 
             response 201, "Reimbursement created" do

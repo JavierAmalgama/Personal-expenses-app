@@ -36,6 +36,35 @@
           }
         }
       },
+      "session": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "access_token_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "refresh_token_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/user"
+          }
+        },
+        "required": [
+          "access_token",
+          "access_token_expires_at",
+          "refresh_token",
+          "refresh_token_expires_at",
+          "user"
+        ]
+      },
       "movement": {
         "type": "object",
         "properties": {
@@ -165,6 +194,17 @@
           "details"
         ]
       },
+      "event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "user": {
         "type": "object",
         "properties": {
@@ -181,10 +221,10 @@
       }
     },
     "securitySchemes": {
-      "token_header": {
-        "type": "apiKey",
-        "in": "header",
-        "name": "Authorization"
+      "bearer_auth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   },
@@ -194,7 +234,7 @@
         "summary": "Get categories",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
@@ -270,12 +310,351 @@
         }
       }
     },
+    "/events": {
+      "get": {
+        "summary": "Get events",
+        "security": [
+          {
+            "bearer_auth": [
+
+            ]
+          }
+        ],
+        "description": "Returns the logged user's events, ordered by name",
+        "tags": [
+          "Events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/event"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create event",
+        "security": [
+          {
+            "bearer_auth": [
+
+            ]
+          }
+        ],
+        "description": "Creates an event for the logged user",
+        "tags": [
+          "Events"
+        ],
+        "parameters": [
+
+        ],
+        "responses": {
+          "201": {
+            "description": "Event created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/event"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "schema": {
+            "type": "integer"
+          },
+          "required": true
+        }
+      ],
+      "get": {
+        "summary": "Get specific event",
+        "security": [
+          {
+            "bearer_auth": [
+
+            ]
+          }
+        ],
+        "description": "Returns an event of the logged user",
+        "tags": [
+          "Events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/event"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update event",
+        "security": [
+          {
+            "bearer_auth": [
+
+            ]
+          }
+        ],
+        "description": "Renames an event of the logged user",
+        "tags": [
+          "Events"
+        ],
+        "parameters": [
+
+        ],
+        "responses": {
+          "200": {
+            "description": "Event updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/event"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete event",
+        "security": [
+          {
+            "bearer_auth": [
+
+            ]
+          }
+        ],
+        "description": "Deletes an event of the logged user. Its movements stay, without event",
+        "tags": [
+          "Events"
+        ],
+        "responses": {
+          "204": {
+            "description": "Event deleted"
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/movements": {
       "get": {
         "summary": "Get movements",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
@@ -372,7 +751,7 @@
         "summary": "Create movement",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
@@ -543,7 +922,7 @@
         "summary": "Get specific movement",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
@@ -605,7 +984,7 @@
         "summary": "Update movement",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
@@ -776,7 +1155,7 @@
         "summary": "Delete movement",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
@@ -844,7 +1223,7 @@
         "summary": "Reimburse an expense",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
@@ -994,17 +1373,275 @@
         }
       }
     },
+    "/session": {
+      "post": {
+        "summary": "Log in",
+        "description": "Exchanges email and password for an access token (15 minutes) and a refresh token (30 days)",
+        "tags": [
+          "Session"
+        ],
+        "parameters": [
+
+        ],
+        "responses": {
+          "201": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Log out",
+        "description": "Revokes the given refresh token. Holding it is enough, no access token needed: the access token stays valid until it expires",
+        "tags": [
+          "Session"
+        ],
+        "parameters": [
+
+        ],
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refresh_token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "refresh_token"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/refresh": {
+      "post": {
+        "summary": "Refresh the session",
+        "description": "Exchanges a refresh token for a new pair. The given refresh token is rotated: it stops working, and using it again revokes every session of the user",
+        "tags": [
+          "Session"
+        ],
+        "parameters": [
+
+        ],
+        "responses": {
+          "200": {
+            "description": "New session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid refresh token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refresh_token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "refresh_token"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/users": {
+      "post": {
+        "summary": "Sign up",
+        "description": "Creates a new user. Public: then log in with POST /session",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+
+        ],
+        "responses": {
+          "201": {
+            "description": "User created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/user"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
       "get": {
-        "summary": "Get all users",
+        "summary": "Logged user",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
         ],
-        "description": "Returns all saved users",
+        "description": "Returns the user the access token belongs to",
         "tags": [
           "Users"
         ],
@@ -1014,10 +1651,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/user"
-                  }
+                  "$ref": "#/components/schemas/user"
                 }
               }
             }
@@ -1042,16 +1676,16 @@
           }
         }
       },
-      "post": {
-        "summary": "Create user",
+      "patch": {
+        "summary": "Update logged user",
         "security": [
           {
-            "token_header": [
+            "bearer_auth": [
 
             ]
           }
         ],
-        "description": "Creates new user",
+        "description": "Updates the logged user's name, email or password. Changing the password needs current_password and revokes every refresh token, so all sessions have to log in again",
         "tags": [
           "Users"
         ],
@@ -1059,8 +1693,8 @@
 
         ],
         "responses": {
-          "201": {
-            "description": "User created",
+          "200": {
+            "description": "User updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -1070,7 +1704,7 @@
             }
           },
           "422": {
-            "description": "Invalid user",
+            "description": "Invalid update",
             "content": {
               "application/json": {
                 "schema": {
@@ -1117,85 +1751,15 @@
                   },
                   "email": {
                     "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8
+                  },
+                  "current_password": {
+                    "type": "string",
+                    "description": "Required when password is sent"
                   }
-                },
-                "required": [
-                  "name",
-                  "email"
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    "/users/{id}": {
-      "get": {
-        "summary": "Get specific user",
-        "security": [
-          {
-            "token_header": [
-
-            ]
-          }
-        ],
-        "description": "Returns a specific user",
-        "tags": [
-          "Users"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/user"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "User not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "$ref": "#/components/schemas/error"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "$ref": "#/components/schemas/error"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
                 }
               }
             }

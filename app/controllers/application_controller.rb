@@ -6,17 +6,15 @@ class ApplicationController < ActionController::API
     private
 
     def validate_token
-        token = request.headers["Authorization"]
-        raise UnauthorizedError.new("Authorization header is missing", code: :missing_token) unless token.present?
+        token = bearer_token
+        raise UnauthorizedError.new("Authorization header is missing", code: :missing_token) if token.blank?
 
-        @logged_user = get_user_from_token(token)
-        raise UnauthorizedError.new("Token is invalid or expired", code: :invalid_token) if @logged_user.nil?
+        @logged_user = User.find_by(id: AccessToken.user_id!(token))
+        raise UnauthorizedError.new("Token is invalid", code: :invalid_token) if @logged_user.nil?
     end
 
-    def get_user_from_token(token)
-        users_token = UsersToken.find_by(token:token)
-        if users_token!=nil && users_token.is_valid?
-            return users_token.user
-        end
+    def bearer_token
+        scheme, token = request.headers["Authorization"].to_s.split(" ", 2)
+        token if scheme&.casecmp?("Bearer")
     end
 end
