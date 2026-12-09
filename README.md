@@ -16,7 +16,7 @@ y solo los modelos `User` y `RefreshToken`. El dominio de finanzas se construye 
 ```bash
 eval "$(rbenv init - zsh)"
 bundle install
-cp .env.example .env          # completar con las credenciales de tu Postgres
+cp .env.example .env          # completar con las credenciales de tu Postgres y de Google
 bin/rails db:prepare db:seed
 ```
 
@@ -31,7 +31,8 @@ bin/rails server -b 0.0.0.0   # 0.0.0.0 para que lleguen el emulador Android y c
 
 - `GET /up` — health check (sin token)
 - `GET /api-docs` — Swagger UI
-- `POST /session` (login), `POST /session/refresh` y `POST /users` (signup) son públicos.
+- `POST /session` (login), `POST /session/refresh`, `POST /session/google`, `GET /auth/*`
+  (login con Google) y `POST /users` (signup) son públicos.
 - El resto exige `Authorization: Bearer <access_token>`. Sin header → `401 missing_token`,
   token inválido → `401 invalid_token`, vencido → `401 expired_token` (el cliente hace refresh).
 - Access token: JWT de 15 minutos. Refresh token: 30 días, se rota en cada uso.
@@ -39,6 +40,42 @@ bin/rails server -b 0.0.0.0   # 0.0.0.0 para que lleguen el emulador Android y c
 - `JWT_SECRET` firma los access tokens (si falta, usa `secret_key_base`).
 
 CORS permite cualquier puerto de `localhost` (`config/initializers/cors.rb`) para el front web.
+
+## Login con Google (OAuth2)
+
+La API es el *client* de OAuth2 (grant Authorization Code, scopes `openid email profile`): hace el
+redirect a Google, recibe el `code` y lo canjea server-to-server con el `client_secret`. La app
+nunca habla con Google ni recibe tokens en una URL: recibe un code propio de un solo uso, atado a un
+challenge PKCE, y lo canjea en `POST /session/google` por los mismos tokens que el login con password.
+
+```mermaid
+sequenceDiagram
+    participant App as App (Expo)
+    participant API
+    participant Google
+
+    App->>API: GET /auth/google_oauth2?app_redirect=…&challenge=…
+    API-->>App: 302 a Google (client_id, scope, state)
+    App->>Google: el usuario elige la cuenta y acepta
+    Google-->>API: GET /auth/google_oauth2/callback?code=…&state=…
+    API->>Google: canjea el code con el client_secret y lee el perfil
+    Note over API: valida state, find / link / create del User
+    API-->>App: 302 a app_redirect?code=HANDOFF (60 s, un solo uso)
+    App->>API: POST /session/google {code, code_verifier}
+    API-->>App: 201 {access, refresh, user}
+```
+
+- **Identidad:** se busca por `(provider, uid)` en `identities`. Si no está, Google tiene que haber
+  verificado el email (`email_verified`); si no, `email_not_verified`. Con un user con ese email se
+  vincula; si no hay, se crea sin password (puede ponerse una con `PATCH /me` sin `current_password`).
+- **Errores:** vuelven a la app como `?error=` (`access_denied`, `csrf_detected`,
+  `email_not_verified`, `missing_challenge`, `oauth_failed`); un `app_redirect` fuera de la lista blanca es `422`; un
+  code vencido, usado o con verifier incorrecto es `401 invalid_oauth_code`.
+- **Configuración:** OAuth client "Web application" en Google Cloud con redirect URI
+  `http://localhost:3001/auth/google_oauth2/callback`; `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y
+  `OAUTH_ALLOWED_REDIRECTS` en `.env` (ver `.env.example`).
+
+Paso a paso, decisiones de seguridad y detalles en [`docs/explain/session-8.md`](docs/explain/session-8.md).
 
 ## Datos de volumen
 
@@ -80,6 +117,8 @@ Errores: `RecordInvalid` → `422 invalid_record`, `RecordNotFound` → `404 rec
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "mantiene sesión con"
+    users ||--o{ identities : "entra con"
+    users ||--o{ oauth_handoff_codes : "termina login con"
     users ||--o{ movements : registra
     users ||--o{ categories : define
     users ||--o{ events : organiza
@@ -92,7 +131,22 @@ erDiagram
         bigint id PK
         string name
         string email UK
-        string password_digest
+        string password_digest "null si solo entra con Google"
+    }
+    identities {
+        bigint id PK
+        bigint user_id FK "único por (user_id, provider)"
+        string provider "google_oauth2"
+        string uid "sub de Google, único por provider"
+        string email
+    }
+    oauth_handoff_codes {
+        bigint id PK
+        bigint user_id FK
+        string token_digest UK
+        string challenge "PKCE S256"
+        datetime expires_at
+        datetime used_at
     }
     refresh_tokens {
         bigint id PK

@@ -17,6 +17,11 @@ module Finances
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w(assets tasks))
 
+    # API-only apps drop sessions; OmniAuth needs one to check `state` on Google's callback.
+    config.session_store :cookie_store, key: "_libreta_oauth", same_site: :lax, expire_after: 10.minutes
+    config.middleware.use ActionDispatch::Cookies
+    config.middleware.use config.session_store, config.session_options
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files

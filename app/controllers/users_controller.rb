@@ -2,7 +2,8 @@ class UsersController < ApplicationController
     skip_before_action :validate_token, only: :create
 
     def create
-        user = User.create!(user_params)
+        user = User.new(user_params)
+        user.save!(context: :signup)
         render_created user
     end
 
@@ -27,8 +28,10 @@ class UsersController < ApplicationController
         params.permit(:name, :email, :password)
     end
 
-    # A 401 here would make the client drop the session, so a wrong password is a 422.
+    # A 401 here would make the client drop the session, so a wrong password is a 422. A user who
+    # signed up with Google has no current password to give: the access token is the proof.
     def verify_current_password!
+        return if @logged_user.password_digest.blank?
         return if @logged_user.authenticate(params[:current_password].to_s)
 
         raise InvalidParameterError.new("current_password is incorrect", details: { current_password: [ "is incorrect" ] })

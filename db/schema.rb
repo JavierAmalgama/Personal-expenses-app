@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_04_120100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_09_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -41,6 +41,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_120100) do
     t.index ["user_id"], name: "index_events_on_user_id"
   end
 
+  create_table "identities", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "provider", null: false
+    t.string "uid", null: false
+    t.string "email"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider", "uid"], name: "index_identities_on_provider_and_uid", unique: true
+    t.index ["user_id", "provider"], name: "index_identities_on_user_id_and_provider", unique: true
+  end
+
   create_table "movements", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "date", null: false
@@ -64,6 +75,18 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_120100) do
     t.index ["offset_data"], name: "index_movements_on_offset_data", opclass: :jsonb_path_ops, using: :gin
     t.index ["user_id", "date"], name: "index_movements_on_user_id_and_date"
     t.index ["user_id", "type"], name: "index_movements_on_user_id_and_type"
+  end
+
+  create_table "oauth_handoff_codes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "token_digest", null: false
+    t.string "challenge", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_oauth_handoff_codes_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_oauth_handoff_codes_on_user_id"
   end
 
   create_table "refresh_tokens", force: :cascade do |t|
@@ -98,9 +121,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_120100) do
   add_foreign_key "categories", "categories", column: "parent_id", on_delete: :cascade
   add_foreign_key "categories", "users", on_delete: :cascade
   add_foreign_key "events", "users", on_delete: :cascade
+  add_foreign_key "identities", "users", on_delete: :cascade
   add_foreign_key "movements", "categories", on_delete: :nullify
   add_foreign_key "movements", "events", on_delete: :nullify
   add_foreign_key "movements", "users", on_delete: :cascade
+  add_foreign_key "oauth_handoff_codes", "users", on_delete: :cascade
   add_foreign_key "refresh_tokens", "users", on_delete: :cascade
   add_foreign_key "user_settings", "users", on_delete: :cascade
 end

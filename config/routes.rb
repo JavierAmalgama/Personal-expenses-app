@@ -3,7 +3,11 @@ Rails.application.routes.draw do
   mount Rswag::Api::Engine => '/api-docs'
   resource :session, only: [ :create, :destroy ] do
     post :refresh
+    post :google
   end
+  # GET /auth/google_oauth2 is answered by the OmniAuth middleware before reaching the router.
+  get "auth/:provider/callback", to: "oauth#callback", as: :oauth_callback
+  get "auth/failure", to: "oauth#failure", as: :oauth_failure
   resources :users, only: :create
   get :me, to: "users#me"
   patch :me, to: "users#update_me"
