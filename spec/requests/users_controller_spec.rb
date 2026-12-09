@@ -133,6 +133,16 @@ RSpec.describe UsersController, type: :request do
                     end
                 end
 
+                context "when a user who signed up with Google sets a first password" do
+                    let(:logged_user) { create(:user).tap { |u| u.update_column(:password_digest, nil) } }
+                    let(:profile) { { password: "new-password-456" } }
+
+                    it "sets it without asking for a current one" do
+                        send_request
+                        expect(logged_user.reload.authenticate("new-password-456")).to eq logged_user
+                    end
+                end
+
                 context "when the password doesn't change" do
                     let!(:refresh_token) { RefreshToken.issue!(logged_user).first }
 

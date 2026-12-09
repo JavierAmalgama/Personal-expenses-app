@@ -124,6 +124,73 @@ RSpec.describe SessionsController, type: :request do
         end
     end
 
+    path "/session/google" do
+        post "Log in with Google" do
+            description "Second half of the Google login. GET /auth/google_oauth2?app_redirect=…&challenge=… " \
+                "ends in a redirect to the app with a one-time code (#{OauthHandoffCode::TTL.inspect}); " \
+                "this trades it, plus the PKCE verifier, for the same session as POST /session"
+            tags "Session"
+
+            parameter name: :body, in: :body, schema: {
+                type: :object,
+                properties: { code: { type: :string }, code_verifier: { type: :string } },
+                required: %i[code code_verifier]
+            }
+
+            let(:code_verifier) { "a-verifier-only-the-app-knows-0123456789abcdefgh" }
+            let(:raw_code) { OauthHandoffCode.issue!(user, OauthHandoffCode.challenge_for(code_verifier)).last }
+            let(:body) { { code: raw_code, code_verifier: code_verifier } }
+
+            response 201, "Logged in" do
+                schema raw_object_schema(:session)
+
+                it "returns a session for the user" do
+                    send_request
+                    expect(AccessToken.user_id!(response_json["access_token"])).to eq user.id
+                    expect(RefreshToken.find_by_raw(response_json["refresh_token"]).user).to eq user
+                end
+            end
+
+            response 401, "Invalid code" do
+                schema error_response_schema
+
+                shared_examples "rejected code" do
+                    it "responds invalid oauth code without issuing tokens" do
+                        body
+                        expect { send_request }.not_to change(RefreshToken, :count)
+                        expect_error_response("invalid_oauth_code", "OAuth code is invalid, expired or already used")
+                    end
+                end
+
+                context "with another verifier" do
+                    let(:body) { { code: raw_code, code_verifier: "not-the-app" } }
+                    include_examples "rejected code"
+                end
+
+                context "when it was already used" do
+                    before { OauthHandoffCode.redeem!(raw_code, code_verifier) }
+                    include_examples "rejected code"
+                end
+
+                context "when it expired" do
+                    before { OauthHandoffCode.find_by_raw(raw_code).update!(expires_at: 1.second.ago) }
+                    include_examples "rejected code"
+                end
+            end
+
+            response 400, "Missing parameter" do
+                schema error_response_schema
+
+                let(:body) { { code: "x" } }
+
+                it "responds parameter missing" do
+                    send_request
+                    expect(response_error["code"]).to eq "parameter_missing"
+                end
+            end
+        end
+    end
+
     path "/session/refresh" do
         post "Refresh the session" do
             description "Exchanges a refresh token for a new pair. The given refresh token is rotated: " \

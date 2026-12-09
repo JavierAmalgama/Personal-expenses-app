@@ -234,9 +234,7 @@
         "summary": "Get categories",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Returns the logged user's categories and subcategories, ordered by name",
@@ -315,9 +313,7 @@
         "summary": "Get events",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Returns the logged user's events, ordered by name",
@@ -362,18 +358,14 @@
         "summary": "Create event",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Creates an event for the logged user",
         "tags": [
           "Events"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "201": {
             "description": "Event created",
@@ -456,9 +448,7 @@
         "summary": "Get specific event",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Returns an event of the logged user",
@@ -518,18 +508,14 @@
         "summary": "Update event",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Renames an event of the logged user",
         "tags": [
           "Events"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Event updated",
@@ -597,9 +583,7 @@
         "summary": "Delete event",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Deletes an event of the logged user. Its movements stay, without event",
@@ -654,9 +638,7 @@
         "summary": "Get movements",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Returns the logged user's movements, newest first. Filters can be combined.",
@@ -751,18 +733,14 @@
         "summary": "Create movement",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Creates a movement for the logged user",
         "tags": [
           "Movements"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "201": {
             "description": "Movement created",
@@ -922,9 +900,7 @@
         "summary": "Get specific movement",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Returns a movement of the logged user",
@@ -984,18 +960,14 @@
         "summary": "Update movement",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Updates a movement of the logged user",
         "tags": [
           "Movements"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Movement updated",
@@ -1155,9 +1127,7 @@
         "summary": "Delete movement",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Deletes a movement of the logged user. Deleting an expense also deletes its reimbursements, in the same transaction.",
@@ -1223,18 +1193,14 @@
         "summary": "Reimburse an expense",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Creates an income that offsets part of an expense and updates the expense's reimbursed_amount. The income always takes the expense currency. Both writes happen in one transaction: if any of them fails, nothing is saved.",
         "tags": [
           "Movements"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "201": {
             "description": "Reimbursement created",
@@ -1380,9 +1346,7 @@
         "tags": [
           "Session"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "201": {
             "description": "Logged in",
@@ -1459,9 +1423,7 @@
         "tags": [
           "Session"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "204": {
             "description": "Logged out"
@@ -1486,6 +1448,85 @@
         }
       }
     },
+    "/session/google": {
+      "post": {
+        "summary": "Log in with Google",
+        "description": "Second half of the Google login. GET /auth/google_oauth2?app_redirect=…&challenge=… ends in a redirect to the app with a one-time code (60 seconds); this trades it, plus the PKCE verifier, for the same session as POST /session",
+        "tags": [
+          "Session"
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "code_verifier": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "code_verifier"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/session/refresh": {
       "post": {
         "summary": "Refresh the session",
@@ -1493,9 +1534,7 @@
         "tags": [
           "Session"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "New session",
@@ -1570,9 +1609,7 @@
         "tags": [
           "Users"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "201": {
             "description": "User created",
@@ -1636,9 +1673,7 @@
         "summary": "Logged user",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Returns the user the access token belongs to",
@@ -1680,18 +1715,14 @@
         "summary": "Update logged user",
         "security": [
           {
-            "bearer_auth": [
-
-            ]
+            "bearer_auth": []
           }
         ],
         "description": "Updates the logged user's name, email or password. Changing the password needs current_password and revokes every refresh token, so all sessions have to log in again",
         "tags": [
           "Users"
         ],
-        "parameters": [
-
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "User updated",

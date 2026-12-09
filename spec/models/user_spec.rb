@@ -37,8 +37,8 @@ RSpec.describe User, type: :model do
 
 
     describe "password" do
-        it "is required on create" do
-            expect(build(:user, password: nil)).not_to be_valid
+        it "is required to sign up with email and password" do
+            expect(build(:user, password: nil).valid?(:signup)).to eq false
         end
 
         it "must have at least #{User::PASSWORD_MIN_LENGTH} characters" do
@@ -47,6 +47,10 @@ RSpec.describe User, type: :model do
 
         it "can't be longer than what bcrypt reads" do
             expect(build(:user, password: "a" * 73)).not_to be_valid
+        end
+
+        it "isn't required for a user created through Google" do
+            expect(build(:user, password: nil)).to be_valid
         end
 
         it "isn't required to update a user created before login existed" do

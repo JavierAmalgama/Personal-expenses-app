@@ -13,6 +13,10 @@ gem "rack-cors"
 gem "rswag"
 gem "bcrypt", "~> 3.1"
 gem "jwt", "~> 2.9"
+# Rails 7.1 still passes quirks_mode, which json 3 dropped. Remove the pin after upgrading Rails.
+gem "json", "~> 2.7"
+gem "omniauth", "~> 2.1"
+gem "omniauth-google-oauth2", "~> 1.2"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]

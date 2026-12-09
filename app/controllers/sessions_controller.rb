@@ -10,6 +10,11 @@ class SessionsController < ApplicationController
         render_response hash: IssueSession.call(user), status: :created
     end
 
+    def google
+        user = OauthHandoffCode.redeem!(params.require(:code).to_s, params.require(:code_verifier).to_s)
+        render_response hash: IssueSession.call(user), status: :created
+    end
+
     def refresh
         render_successful_response RefreshSession.call(raw_refresh_token)
     end
