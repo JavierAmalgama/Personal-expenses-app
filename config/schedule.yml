@@ -1,0 +1,5 @@
+monthly_summary:
+  cron: "0 8 1 * * America/Argentina/Buenos_Aires"
+  class: "ScheduleMonthlySummariesJob"
+  queue: default
+  description: "Mails every user with a budget what they spent last month against it"

@@ -44,6 +44,7 @@ RSpec.configure do |config|
 	config.include Blobs
 	config.include ActiveRecordHelper
 	config.include ActiveSupport::Testing::TimeHelpers
+	config.include ActiveJob::TestHelper
 
 	if Bullet.enable?
 		config.before(:each) do

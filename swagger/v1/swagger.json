@@ -13,6 +13,49 @@
   ],
   "components": {
     "schemas": {
+      "monthly_stat": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ARS",
+              "USD"
+            ]
+          },
+          "expenses_total": {
+            "type": "string",
+            "example": "150000.00"
+          },
+          "reimbursed_total": {
+            "type": "string",
+            "example": "20000.00",
+            "description": "Reimbursements dated in this month"
+          },
+          "net_spent": {
+            "type": "string",
+            "example": "130000.00",
+            "description": "expenses_total - reimbursed_total"
+          },
+          "income_total": {
+            "type": "string",
+            "example": "900000.00",
+            "description": "Incomes that are not reimbursements"
+          },
+          "movements_count": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the totals last changed"
+          }
+        }
+      },
       "category": {
         "type": "object",
         "properties": {
@@ -596,6 +639,82 @@
           },
           "404": {
             "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/monthly_stats": {
+      "get": {
+        "summary": "Get monthly stats",
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "description": "Returns the logged user's totals for a month, one entry per currency. They're recalculated in the background after every change, so they can trail a just-saved movement by a few seconds.",
+        "tags": [
+          "Monthly stats"
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "2026-10"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/monthly_stat"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid month",
             "content": {
               "application/json": {
                 "schema": {

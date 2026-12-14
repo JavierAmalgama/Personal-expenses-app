@@ -4,8 +4,8 @@ class Expense < Movement
     validate :currency_fixed_while_reimbursed, if: -> { persisted? && currency_changed? }
     validate :was_not_a_reimbursement, if: -> { persisted? && type_changed? }
 
-    # delete_all is safe: the reimbursements' only callback recalculates this expense, which is going away.
-    before_destroy :delete_reimbursements
+    # Each reimbursement has to run its callbacks to recalculate its own month's stats.
+    before_destroy :destroy_reimbursements
 
     def self.recalculate_all_reimbursed_amounts!
         connection.execute(<<~SQL)
@@ -32,8 +32,8 @@ class Expense < Movement
 
     private
 
-    def delete_reimbursements
-        reimbursements.delete_all
+    def destroy_reimbursements
+        reimbursements.destroy_all
     end
 
     # Same row lock the reimbursements take, so a reimbursement saved concurrently
