@@ -1,6 +1,12 @@
 Rails.application.routes.draw do
   mount Rswag::Ui::Engine => '/api-docs'
   mount Rswag::Api::Engine => '/api-docs'
+  # No auth: the dev server is bound to 0.0.0.0, so it only answers requests from this machine.
+  if Rails.env.development?
+    require "sidekiq/web"
+    require "sidekiq/cron/web"
+    constraints(->(request) { request.local? }) { mount Sidekiq::Web => "/sidekiq" }
+  end
   resource :session, only: [ :create, :destroy ] do
     post :refresh
     post :google
@@ -15,6 +21,7 @@ Rails.application.routes.draw do
     resources :reimbursements, only: :create
   end
   resources :categories, only: :index
+  resources :monthly_stats, only: :index
   resources :events, only: %i[index show create update destroy]
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

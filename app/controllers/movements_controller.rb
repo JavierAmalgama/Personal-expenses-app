@@ -1,4 +1,6 @@
 class MovementsController < ApplicationController
+    include MonthParam
+
     def index
         render_collection filtered_movements
     end
@@ -36,12 +38,6 @@ class MovementsController < ApplicationController
         movements = movements.with_category(params[:category_id]) if params[:category_id].present?
         movements = movements.of_kind(validated_kind) if params[:kind].present?
         movements
-    end
-
-    def parsed_month
-        Date.strptime(params[:month], "%Y-%m")
-    rescue Date::Error
-        raise InvalidParameterError.new("month must have the format YYYY-MM", details: { month: params[:month] })
     end
 
     def validated_kind

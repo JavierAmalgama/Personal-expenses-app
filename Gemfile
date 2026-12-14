@@ -17,6 +17,8 @@ gem "jwt", "~> 2.9"
 gem "json", "~> 2.7"
 gem "omniauth", "~> 2.1"
 gem "omniauth-google-oauth2", "~> 1.2"
+gem "sidekiq", "~> 7.3"
+gem "sidekiq-cron", "~> 2.0"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]

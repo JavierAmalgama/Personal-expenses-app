@@ -1,5 +1,6 @@
 class Income < Movement
     OFFSET_TARGETS = { "movement" => :expenses, "event" => :events, "category" => :categories }.freeze
+    OFFSET_AMOUNT_SQL = "(offset_data->>'amount')::numeric".freeze
 
     before_validation :follow_amount_in_offset
     validate :offset_data_is_valid, if: -> { offset_data && offset_rules_affected? }
@@ -16,7 +17,7 @@ class Income < Movement
     }
 
     def self.offset_amount_sum
-        sum(Arel.sql("(offset_data->>'amount')::numeric"))
+        sum(Arel.sql(OFFSET_AMOUNT_SQL))
     end
 
     def self.offset_total(target_type, target_id)

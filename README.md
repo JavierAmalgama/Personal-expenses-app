@@ -10,6 +10,7 @@ y solo los modelos `User` y `RefreshToken`. El dominio de finanzas se construye 
 
 - Ruby 3.1.4 (`rbenv`)
 - PostgreSQL
+- Redis, para Sidekiq (`brew install redis && brew services start redis`)
 
 ## Setup
 
@@ -26,7 +27,7 @@ El seed crea el usuario `demo@finances.test` con la password `demo-password-123`
 ## Correr
 
 ```bash
-bin/rails server -b 0.0.0.0   # 0.0.0.0 para que lleguen el emulador Android y celulares
+bin/rails server -b 0.0.0.0 -p 3001   # 3001: el callback de Google apunta ahí. 0.0.0.0 para emulador y celulares
 ```
 
 - `GET /up` — health check (sin token)
@@ -38,6 +39,25 @@ bin/rails server -b 0.0.0.0   # 0.0.0.0 para que lleguen el emulador Android y c
 - Access token: JWT de 15 minutos. Refresh token: 30 días, se rota en cada uso.
   Detalle y justificación en [`docs/explain/session-7.md`](docs/explain/session-7.md).
 - `JWT_SECRET` firma los access tokens (si falta, usa `secret_key_base`).
+
+### Jobs (Sidekiq)
+
+Los jobs corren en un proceso aparte que lee de Redis. Sin ese proceso, los jobs se acumulan en la cola
+y no se ejecutan.
+
+```bash
+bundle exec sidekiq -C config/sidekiq.yml
+```
+
+`Procfile.dev` levanta los dos procesos juntos (`foreman start -f Procfile.dev`).
+
+- `RecalculateMonthlyStatsJob`: se encola al guardar o borrar un movimiento y alimenta `GET /monthly_stats?month=`.
+- `ScheduleMonthlySummariesJob`: cron del 1° de cada mes a las 08:00 de Buenos Aires (`config/schedule.yml`).
+  Manda el resumen del mes anterior contra el presupuesto. En development los mails se escriben en `tmp/mails/`.
+- `GET /sidekiq` (solo en development y desde esta compu): colas, retries, dead set y jobs del cron.
+- El deploy de producción no levanta un proceso `sidekiq` ni define `REDIS_URL`: sin los dos, los jobs no corren.
+
+Idempotencia, retries y por qué `after_commit`: [`docs/explain/session-9.md`](docs/explain/session-9.md).
 
 CORS permite cualquier puerto de `localhost` (`config/initializers/cors.rb`) para el front web.
 

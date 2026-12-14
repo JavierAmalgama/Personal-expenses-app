@@ -1,0 +1,8 @@
+Hola <%= @summary.user.name %>,
+
+En <%= @month_name %> gastaste <%= money(@summary.spent_total) %> de un presupuesto de <%= money(@summary.budget) %>.
+<% if @summary.remaining_budget.negative? -%>
+Te pasaste por <%= money(-@summary.remaining_budget) %>.
+<% else -%>
+Te sobraron <%= money(@summary.remaining_budget) %>.
+<% end -%>

@@ -13,6 +13,8 @@ class User < ApplicationRecord
     has_many :categories, dependent: :destroy
     has_many :events, dependent: :destroy
     has_one :setting, class_name: "UserSetting", dependent: :destroy
+    has_many :monthly_stats
+    has_many :monthly_summaries
     
     validates :name, 
         presence: true

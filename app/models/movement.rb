@@ -35,6 +35,15 @@ class Movement < ApplicationRecord
     validate :category_is_compatible, if: :category
     validate :event_belongs_to_user, if: :event
 
+    STATS_COLUMNS = %w[id date amount currency type offset_data].freeze
+
+    # Enqueued after the commit, or the worker can read an uncommitted or rolled-back save. Collected on
+    # every save because after_commit only sees the last save's changes.
+    after_save :remember_stats_months, if: -> { saved_changes.keys.intersect?(STATS_COLUMNS) }
+    after_destroy :remember_stats_months
+    after_commit :enqueue_monthly_stats
+    after_rollback { @stats_months = nil }
+
     scope :in_month, ->(date) { where(date: date.beginning_of_month..date.end_of_month) }
     scope :with_category, ->(category_id) {
         where(category_id: Category.where(id: category_id).or(Category.where(parent_id: category_id)).select(:id))
@@ -50,6 +59,18 @@ class Movement < ApplicationRecord
     end
 
     private
+
+    def remember_stats_months
+        @stats_months = Set.new(@stats_months).merge([ date, *saved_change_to_date ].compact.map(&:beginning_of_month))
+    end
+
+    # The movement is already committed: raising here turns a saved movement into a 500 the client retries.
+    def enqueue_monthly_stats
+        months, @stats_months = @stats_months, nil
+        months&.each { |month| RecalculateMonthlyStatsJob.perform_later(user_id, month) }
+    rescue RedisClient::Error => e
+        Rails.logger.error("Monthly stats not enqueued for user #{user_id}: #{e.class}: #{e.message}")
+    end
 
     def kind_is_known
         errors.add(:kind, "must be one of: #{KINDS.keys.join(', ')}") unless kind

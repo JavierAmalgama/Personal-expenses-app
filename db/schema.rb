@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_09_120100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_10_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -50,6 +50,31 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_120100) do
     t.datetime "updated_at", null: false
     t.index ["provider", "uid"], name: "index_identities_on_provider_and_uid", unique: true
     t.index ["user_id", "provider"], name: "index_identities_on_user_id_and_provider", unique: true
+  end
+
+  create_table "monthly_stats", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "month", null: false
+    t.enum "currency", null: false, enum_type: "currency"
+    t.decimal "expenses_total", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "reimbursed_total", precision: 12, scale: 2, default: "0.0", null: false
+    t.decimal "income_total", precision: 12, scale: 2, default: "0.0", null: false
+    t.integer "movements_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "month", "currency"], name: "index_monthly_stats_on_user_id_and_month_and_currency", unique: true
+  end
+
+  create_table "monthly_summaries", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "month", null: false
+    t.enum "currency", null: false, enum_type: "currency"
+    t.decimal "budget", precision: 12, scale: 2, null: false
+    t.decimal "spent_total", precision: 12, scale: 2
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "month"], name: "index_monthly_summaries_on_user_id_and_month", unique: true
   end
 
   create_table "movements", force: :cascade do |t|
@@ -122,6 +147,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_09_120100) do
   add_foreign_key "categories", "users", on_delete: :cascade
   add_foreign_key "events", "users", on_delete: :cascade
   add_foreign_key "identities", "users", on_delete: :cascade
+  add_foreign_key "monthly_stats", "users", on_delete: :cascade
+  add_foreign_key "monthly_summaries", "users", on_delete: :cascade
   add_foreign_key "movements", "categories", on_delete: :nullify
   add_foreign_key "movements", "events", on_delete: :nullify
   add_foreign_key "movements", "users", on_delete: :cascade

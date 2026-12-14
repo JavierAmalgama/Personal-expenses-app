@@ -103,6 +103,9 @@ GEM
       bigdecimal
       rexml
     crass (1.0.6)
+    cronex (0.15.0)
+      tzinfo
+      unicode (>= 0.4.4.5)
     date (3.3.4)
     debug (1.9.2)
       irb (~> 1.10)
@@ -115,6 +118,8 @@ GEM
     drb (2.2.1)
     error_highlight (0.6.0)
     erubi (1.12.0)
+    et-orbi (1.4.2)
+      tzinfo
     factory_bot (6.4.6)
       activesupport (>= 5.0.0)
     factory_bot_rails (6.4.3)
@@ -126,6 +131,9 @@ GEM
       logger
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
+    fugit (1.14.0)
+      et-orbi (~> 1.4)
+      raabro (~> 1.4)
     globalid (1.2.1)
       activesupport (>= 6.1)
     hashdiff (1.1.0)
@@ -206,6 +214,7 @@ GEM
     public_suffix (5.0.5)
     puma (6.4.2)
       nio4r (~> 2.0)
+    raabro (1.5.0)
     racc (1.7.3)
     rack (3.0.10)
     rack-cors (2.0.2)
@@ -253,6 +262,8 @@ GEM
     rake (13.2.1)
     rdoc (6.6.3.1)
       psych (>= 4.0.0)
+    redis-client (0.31.0)
+      connection_pool
     reline (0.5.2)
       io-console (~> 0.5)
     rexml (3.2.6)
@@ -290,6 +301,17 @@ GEM
       railties (>= 3.1, < 7.2)
     shoulda-matchers (6.2.0)
       activesupport (>= 5.2.0)
+    sidekiq (7.3.10)
+      base64
+      connection_pool (>= 2.3.0, < 3)
+      logger
+      rack (>= 2.2.4, < 3.3)
+      redis-client (>= 0.23.0, < 1)
+    sidekiq-cron (2.4.0)
+      cronex (>= 0.13.0)
+      fugit (~> 1.8, >= 1.11.1)
+      globalid (>= 1.0.1)
+      sidekiq (>= 6.5.0)
     snaky_hash (2.0.9)
       hashie (>= 0.1.0, < 6)
       version_gem (~> 1.1, >= 1.1.16)
@@ -298,6 +320,7 @@ GEM
     timeout (0.4.1)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
+    unicode (0.4.4.5)
     uniform_notifier (1.16.0)
     uri (1.1.2)
     version_gem (1.1.17)
@@ -336,6 +359,8 @@ DEPENDENCIES
   rspec-rails
   rswag
   shoulda-matchers (~> 6.0)
+  sidekiq (~> 7.3)
+  sidekiq-cron (~> 2.0)
   tzinfo-data
   webmock
 
