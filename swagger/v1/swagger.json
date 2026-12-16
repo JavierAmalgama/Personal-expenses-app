@@ -79,6 +79,36 @@
           }
         }
       },
+      "category_total": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Root category; null groups the expenses without category"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "example": "Vivienda"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ARS",
+              "USD"
+            ]
+          },
+          "expenses_total": {
+            "type": "string",
+            "example": "150000.00",
+            "description": "Includes the expenses of its subcategories"
+          },
+          "movements_count": {
+            "type": "integer"
+          }
+        }
+      },
       "session": {
         "type": "object",
         "properties": {
@@ -153,6 +183,19 @@
           "event_id": {
             "type": "integer",
             "nullable": true
+          },
+          "event": {
+            "type": "object",
+            "nullable": true,
+            "description": "The event the movement belongs to (read only)",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
           },
           "payment_method": {
             "type": "string",
@@ -314,6 +357,82 @@
           },
           "422": {
             "description": "Invalid filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/category_totals": {
+      "get": {
+        "summary": "Get expenses by category",
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ],
+        "description": "Returns the logged user's expenses of a month grouped by root category and currency, highest first within each currency. A subcategory's expenses count in its parent.",
+        "tags": [
+          "Monthly stats"
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "2026-10"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/category_total"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid month",
             "content": {
               "application/json": {
                 "schema": {

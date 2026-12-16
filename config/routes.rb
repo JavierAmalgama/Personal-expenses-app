@@ -22,6 +22,7 @@ Rails.application.routes.draw do
   end
   resources :categories, only: :index
   resources :monthly_stats, only: :index
+  resources :category_totals, only: :index
   resources :events, only: %i[index show create update destroy]
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

@@ -58,6 +58,28 @@ RSpec.describe MovementsController, type: :request do
                     end
                 end
 
+                context "with movements in events" do
+                    let(:trip) { create :event, user: user, name: "Viaje a Mendoza" }
+                    let(:wedding) { create :event, user: user, name: "Casamiento" }
+                    let!(:trip_hotel) { create :movement, user: user, date: Date.new(2026, 11, 2), event: trip }
+                    let!(:wedding_gift) { create :movement, user: user, date: Date.new(2026, 11, 1), event: wedding }
+
+                    it "responds with each movement's event" do
+                        send_request
+                        expect(response_json.first(2).pluck("event")).to eq [
+                            { "id" => trip.id, "name" => "Viaje a Mendoza" },
+                            { "id" => wedding.id, "name" => "Casamiento" }
+                        ]
+                        expect(response_json.drop(2).pluck("event")).to all(be_nil)
+                    end
+
+                    it "runs the same number of queries whatever the number of movements" do
+                        queries_with_few = count_queries { send_request }.size
+                        3.times { create :movement, user: user, event: create(:event, user: user), category: rent }
+                        expect(count_queries { send_request }.size).to eq queries_with_few
+                    end
+                end
+
                 context "filtering by month" do
                     let(:month) { "2026-10" }
 
