@@ -49,6 +49,9 @@ class Movement < ApplicationRecord
         where(category_id: Category.where(id: category_id).or(Category.where(parent_id: category_id)).select(:id))
     }
     scope :of_kind, ->(kind) { where(type: KINDS.fetch(kind)) }
+    # The `?` placeholder quotes the text so it never becomes SQL; sanitize_sql_like escapes % and _ so
+    # they match literally instead of acting as LIKE wildcards.
+    scope :matching_description, ->(text) { where("movements.description ILIKE ?", "%#{sanitize_sql_like(text)}%") }
 
     def self.class_for_kind(kind)
         KINDS[kind.to_s]&.constantize
