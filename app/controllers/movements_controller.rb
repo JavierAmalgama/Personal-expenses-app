@@ -37,6 +37,7 @@ class MovementsController < ApplicationController
         movements = movements.in_month(parsed_month) if params[:month].present?
         movements = movements.with_category(params[:category_id]) if params[:category_id].present?
         movements = movements.of_kind(validated_kind) if params[:kind].present?
+        movements = movements.where("description ILIKE '%#{params[:q]}%'") if params[:q].present?
         movements
     end
 

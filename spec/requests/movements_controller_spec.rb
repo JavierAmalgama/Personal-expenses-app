@@ -34,10 +34,13 @@ RSpec.describe MovementsController, type: :request do
             parameter name: :category_id, in: :query, required: false, schema: { type: :integer },
                 description: "Includes the movements of its subcategories"
             parameter name: :kind, in: :query, required: false, schema: { type: :string, enum: Movement::KINDS.keys }
+            parameter name: :q, in: :query, required: false, schema: { type: :string, example: "super" },
+                description: "Case-insensitive search in the description"
 
             let(:month) { nil }
             let(:category_id) { nil }
             let(:kind) { nil }
+            let(:q) { nil }
 
             response 200, "Success" do
                 include_context "with valid token"
@@ -132,6 +135,37 @@ RSpec.describe MovementsController, type: :request do
                     it "responds with the movements matching all filters" do
                         send_request
                         expect_collection_response([ october_rent ])
+                    end
+                end
+
+                context "searching by description" do
+                    let!(:groceries) { create :movement, user: user, date: Date.new(2026, 8, 1), description: "Compra Supermercado Día" }
+                    let(:q) { "super" }
+
+                    it "responds with the movements whose description contains the text, ignoring case" do
+                        send_request
+                        expect_collection_response([ groceries ])
+                    end
+                end
+
+                context "searching with SQL in the text" do
+                    let(:q) { "') OR 1=1 --" }
+
+                    it "treats it as text and never returns movements of other users" do
+                        send_request
+                        expect(response).to have_http_status(:ok)
+                        expect_collection_response([])
+                    end
+                end
+
+                context "searching with LIKE wildcards" do
+                    let!(:installment) { create :movement, user: user, date: Date.new(2026, 8, 2), description: "Cuota_3 heladera" }
+                    let!(:lookalike) { create :movement, user: user, date: Date.new(2026, 8, 1), description: "Cuota 3 lavarropas" }
+                    let(:q) { "cuota_3" }
+
+                    it "matches the wildcards literally" do
+                        send_request
+                        expect_collection_response([ installment ])
                     end
                 end
             end
