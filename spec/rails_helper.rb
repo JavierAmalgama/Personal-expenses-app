@@ -45,6 +45,7 @@ RSpec.configure do |config|
 	config.include ActiveRecordHelper
 	config.include ActiveSupport::Testing::TimeHelpers
 	config.include ActiveJob::TestHelper
+	config.include QueryCounter
 
 	if Bullet.enable?
 		config.before(:each) do

@@ -1,6 +1,6 @@
 class MovementSerializer < ActiveModel::Serializer
     attributes :id, :kind, :date, :description, :amount, :currency, :category_id, :category,
-        :subcategory, :event_id, :payment_method, :credit_card, :beneficiary, :notes, :shared,
+        :subcategory, :event_id, :event, :payment_method, :credit_card, :beneficiary, :notes, :shared,
         :offset_data, :reimbursed_amount
 
     def amount
@@ -13,6 +13,10 @@ class MovementSerializer < ActiveModel::Serializer
 
     def category
         root_category&.name
+    end
+
+    def event
+        object.event && { id: object.event.id, name: object.event.name }
     end
 
     def subcategory

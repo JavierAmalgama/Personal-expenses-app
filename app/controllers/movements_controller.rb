@@ -33,7 +33,7 @@ class MovementsController < ApplicationController
     end
 
     def filtered_movements
-        movements = @logged_user.movements.includes(category: :parent).order(date: :desc, id: :desc)
+        movements = @logged_user.movements.includes(:event, category: :parent).order(date: :desc, id: :desc)
         movements = movements.in_month(parsed_month) if params[:month].present?
         movements = movements.with_category(params[:category_id]) if params[:category_id].present?
         movements = movements.of_kind(validated_kind) if params[:kind].present?

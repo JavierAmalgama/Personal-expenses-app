@@ -14,6 +14,7 @@ RSpec.describe MovementSerializer do
         category: "Supermercado",
         subcategory: nil,
         event_id: nil,
+        event: nil,
         payment_method: "credit_card",
         credit_card: "amex",
         beneficiary: nil,
@@ -33,6 +34,15 @@ RSpec.describe MovementSerializer do
 
         it "renders the root category and the subcategory names" do
             expect(serialized_object).to include(category: category.parent.name, subcategory: "Almacén")
+        end
+    end
+
+    context "with an event" do
+        let(:event) { build_stubbed :event, user: category.user, name: "Viaje a Mendoza" }
+        let(:movement) { build :movement, user: category.user, category: category, event: event }
+
+        it "renders the event's id and name" do
+            expect(serialized_object).to include(event_id: event.id, event: { id: event.id, name: "Viaje a Mendoza" })
         end
     end
 

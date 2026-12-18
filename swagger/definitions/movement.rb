@@ -14,6 +14,12 @@ module Swagger
 				category: { type: :string, nullable: true, description: "Name of the root category (read only)" },
 				subcategory: { type: :string, nullable: true, description: "Name of the subcategory, if any (read only)" },
 				event_id: { type: :integer, nullable: true },
+				event: {
+					type: :object,
+					nullable: true,
+					description: "The event the movement belongs to (read only)",
+					properties: { id: { type: :integer }, name: { type: :string } }
+				},
 				payment_method: {
 					type: :string,
 					nullable: true,
