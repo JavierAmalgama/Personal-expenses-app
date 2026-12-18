@@ -97,6 +97,29 @@ sequenceDiagram
 
 Paso a paso, decisiones de seguridad y detalles en [`docs/explain/session-8.md`](docs/explain/session-8.md).
 
+## Seguridad
+
+Secretos: `JWT_SECRET`, `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` se leen de ENV o de las credentials
+encriptadas (`bin/rails credentials:edit --environment production`). Producción no arranca si falta alguno.
+La base de producción sale de `DATABASE_URL`.
+
+Checklist para cada cambio:
+
+- [ ] **SQL:** nunca interpolar input en `where`, `order`, `select` ni `find_by_sql`. Usar hash, `?` o
+      `:named` binds; `sanitize_sql_like` para búsquedas con `LIKE`, y una lista blanca de columnas para `order`.
+- [ ] **Scoping:** todo lo del usuario se busca desde `@logged_user` (`@logged_user.movements.find`), y lo ajeno da `404`.
+- [ ] **Strong params:** solo `params.permit(...)` con los campos esperados.
+- [ ] **XSS:** la API devuelve el texto tal cual y siempre como JSON (`nosniff`). Escapar le toca al cliente al
+      renderizar (nada de `dangerouslySetInnerHTML` con datos del usuario).
+- [ ] **Errores:** un `500` no devuelve el mensaje ni el stacktrace.
+- [ ] **Secretos:** nada de claves en el código ni en commits. Van en `.env` (gitignored) o en credentials, y
+      un placeholder vacío en `.env.example`. Un secreto commiteado se **rota**; borrarlo del repo no alcanza.
+- [ ] **Logs:** parámetros sensibles en `filter_parameter_logging`.
+- [ ] **Redirects:** solo a URIs de la lista blanca (`OAUTH_ALLOWED_REDIRECTS`).
+
+Reproducción del SQL injection, el fix, XSS en una API y la estrategia de credenciales en
+[`docs/explain/session-11.md`](docs/explain/session-11.md).
+
 ## Datos de volumen
 
 ```bash
