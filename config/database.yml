@@ -1,15 +1,24 @@
 default: &default
   adapter: postgresql
   encoding: unicode
-  host: <%= ENV['POSTGRES_HOST'] || 'localhost' %>  
+
+# The local Postgres defaults only exist outside production.
+local: &local
+  <<: *default
+  host: <%= ENV.fetch('POSTGRES_HOST') { 'localhost' } %>
   port: <%= ENV.fetch('POSTGRES_PORT') { 5432 }.to_i %>
   username: <%= ENV.fetch('POSTGRES_USER') { 'postgres' } %>
   password: <%= ENV.fetch('POSTGRES_PASSWORD') { 'password' } %>
 
 development:
-  <<: *default
+  <<: *local
   database: finances_development
 
 test:
-  <<: *default
+  <<: *local
   database: finances_test
+
+# Rails reads the whole connection from DATABASE_URL; without it production fails to connect.
+production:
+  <<: *default
+  url: <%= ENV['DATABASE_URL'] %>
