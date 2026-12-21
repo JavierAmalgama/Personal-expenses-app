@@ -29,7 +29,8 @@ RSpec.describe Expense, type: :model do
         [
             [ false, 0, "10000" ],
             [ false, 4000, "6000" ],
-            [ true, 0, "5000" ]
+            [ true, 0, "5000" ],
+            [ true, 4000, "3000" ]
         ].each do |shared_flag, reimbursed_total, net|
             context "when shared is #{shared_flag} and #{reimbursed_total} was reimbursed" do
                 let(:shared) { shared_flag }
