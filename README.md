@@ -133,7 +133,12 @@ Sirve para que `EXPLAIN ANALYZE` muestre planes reales. Con pocas filas Postgres
 ```bash
 bundle exec rspec
 bin/rails rswag:specs:swaggerize   # regenera swagger/v1/swagger.json desde los specs de requests
+bundle exec rspec spec/integration # flujos completos: signup → listado del mes, gasto → reintegro → neto
 ```
+
+Los specs de `spec/integration` recorren la API solo por HTTP, como un cliente. Unit vs request vs integración,
+el bug del neto debuggeado paso a paso con `debug` y cómo inspeccionar queries en
+[`docs/explain/session-12.md`](docs/explain/session-12.md).
 
 ## Estructura y convenciones
 
