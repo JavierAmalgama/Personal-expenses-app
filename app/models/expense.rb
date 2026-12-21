@@ -26,6 +26,11 @@ class Expense < Movement
         Income.offsetting("movement", id)
     end
 
+    # What the expense cost the user: a shared expense is split in half with the other person.
+    def net_amount
+        shared? ? amount / 2 - reimbursed_amount : amount - reimbursed_amount
+    end
+
     def available_to_reimburse(already_reimbursed = reimbursed_amount)
         amount - already_reimbursed
     end

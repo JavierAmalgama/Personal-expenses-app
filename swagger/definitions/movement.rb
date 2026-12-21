@@ -39,6 +39,12 @@ module Swagger
 					example: "0.00",
 					description: "Only meaningful on expenses: total of the reimbursements that offset it (read only)"
 				},
+				net_amount: {
+					type: :string,
+					nullable: true,
+					example: "3000.00",
+					description: "Only on expenses: what it cost the user, after reimbursements and halved when shared (read only)"
+				},
 				offset_data: {
 					type: :object,
 					nullable: true,

@@ -21,7 +21,8 @@ RSpec.describe MovementSerializer do
         notes: "una nota",
         shared: false,
         offset_data: nil,
-        reimbursed_amount: "0.00"
+        reimbursed_amount: "0.00",
+        net_amount: "1500.50"
     } }
     let(:serialized_object) { movement.serialize }
 
@@ -43,6 +44,14 @@ RSpec.describe MovementSerializer do
 
         it "renders the event's id and name" do
             expect(serialized_object).to include(event_id: event.id, event: { id: event.id, name: "Viaje a Mendoza" })
+        end
+    end
+
+    context "with an income" do
+        let(:movement) { build :income }
+
+        it "renders no net amount" do
+            expect(serialized_object).to include(net_amount: nil)
         end
     end
 
