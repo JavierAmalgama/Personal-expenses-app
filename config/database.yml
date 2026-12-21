@@ -2,7 +2,6 @@ default: &default
   adapter: postgresql
   encoding: unicode
 
-# The local Postgres defaults only exist outside production.
 local: &local
   <<: *default
   host: <%= ENV.fetch('POSTGRES_HOST') { 'localhost' } %>
@@ -18,6 +17,6 @@ test:
   <<: *local
   database: finances_test
 
-# Rails merges DATABASE_URL into this block; without it production fails to connect.
+# Rails takes the production connection from DATABASE_URL.
 production:
   <<: *default

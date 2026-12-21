@@ -1,8 +1,5 @@
 require "rails_helper"
 
-# The API stores text as the user typed it and escaping is the client's job when it renders it.
-# What the API guarantees is that a browser never runs that text: every response is JSON and is
-# declared as JSON, and nosniff stops the browser from guessing it is HTML.
 RSpec.describe "Security headers", type: :request do
     let(:user) { create :user }
     let(:headers) { { "Authorization" => bearer(access_token_for(user)) } }

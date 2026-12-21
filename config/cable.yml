@@ -6,6 +6,5 @@ test:
 
 production:
   adapter: redis
-  # Required: config/initializers/sidekiq.rb fails the production boot without it.
   url: <%= ENV["REDIS_URL"] %>
   channel_prefix: finances_production

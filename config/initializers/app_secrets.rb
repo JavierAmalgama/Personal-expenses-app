@@ -1,8 +1,4 @@
-# Loaded before omniauth.rb (initializers run in alphabetical order), which reads these values.
-#
-# Each secret comes from ENV first (.env locally, the host's settings in production) and otherwise
-# from the encrypted credentials of the environment (`bin/rails credentials:edit --environment production`).
-# Production refuses to boot without one instead of running on a guessable fallback.
+# Must sort before omniauth.rb: initializers load alphabetically and omniauth.rb reads these values.
 secret = lambda do |env_name, *credentials_path, dev_default: nil|
     value = ENV[env_name].presence || Rails.application.credentials.dig(*credentials_path).presence
     if value.nil? && Rails.env.production?
