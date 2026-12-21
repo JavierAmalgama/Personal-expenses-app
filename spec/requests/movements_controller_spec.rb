@@ -524,4 +524,18 @@ RSpec.describe MovementsController, type: :request do
             include_examples "requires authorization"
         end
     end
+
+    describe "GET /movements with q that is not text" do
+        let(:headers) { { "Authorization" => bearer(access_token_for(create(:user))) } }
+
+        it "responds with invalid parameter" do
+            get "/movements", params: { q: [ "super" ] }, headers: headers
+            expect(response).to have_http_status(:unprocessable_entity)
+
+            get "/movements", params: { q: { text: "super" } }, headers: headers
+
+            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response_error).to include("code" => "invalid_parameter", "message" => "q must be a text")
+        end
+    end
 end
