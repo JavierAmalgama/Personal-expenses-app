@@ -100,7 +100,7 @@ Paso a paso, decisiones de seguridad y detalles en [`docs/explain/session-8.md`]
 ## Seguridad
 
 Secretos: `JWT_SECRET`, `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` se leen de ENV o de las credentials
-encriptadas (`bin/rails credentials:edit --environment production`). Producción no arranca si falta alguno.
+encriptadas (`bin/rails credentials:edit --environment production`). Producción no arranca si falta alguno, ni sin `REDIS_URL`.
 La base de producción sale de `DATABASE_URL`.
 
 Checklist para cada cambio:

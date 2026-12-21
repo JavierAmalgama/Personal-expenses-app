@@ -9,17 +9,12 @@ RSpec.describe "Security headers", type: :request do
     let(:payload) { "<script>alert(document.cookie)</script>" }
     let!(:movement) { create :movement, user: user, description: payload }
 
-    it "returns stored HTML as JSON text, untouched" do
+    it "returns stored HTML as JSON text, untouched, and tells the browser not to sniff the type" do
         get "/movements/#{movement.id}", headers: headers
 
         expect(response.media_type).to eq "application/json"
-        expect(JSON.parse(response.body)["description"]).to eq payload
-    end
-
-    it "tells the browser not to sniff the content type" do
-        get "/movements/#{movement.id}", headers: headers
-
         expect(response.headers["X-Content-Type-Options"]).to eq "nosniff"
+        expect(response_json["description"]).to eq payload
     end
 
     it "answers errors as JSON too, even when they echo the input" do

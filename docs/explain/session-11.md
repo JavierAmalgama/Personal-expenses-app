@@ -6,7 +6,7 @@ Cierra **P10** (ataques básicos: SQL injection, XSS) y **P12** (credenciales, s
 
 - `GET /movements?q=texto` es nuevo: busca en la descripción sin distinguir mayúsculas y se combina con `month`, `category_id` y `kind`.
 - Los secretos (JWT, Google OAuth) se leen de un solo lugar, `config.x.secrets`. Primero se busca en ENV y después en las credentials encriptadas.
-- En producción la app **no arranca** si falta un secreto, y la base de datos sale de `DATABASE_URL`.
+- En producción la app **no arranca** si falta un secreto o `REDIS_URL`, y la base de datos sale de `DATABASE_URL`.
 
 ## SQL injection
 
@@ -83,6 +83,7 @@ Así se evitan dos fallas silenciosas que había antes:
 
 - **JWT firmado con `secret_key_base`.** Funcionaba, pero ataba los tokens a la clave de las cookies: rotar una invalidaba la otra. Ahora en producción la clave de JWT es propia y obligatoria.
 - **`database.yml` con `password: 'password'` también en producción.** Ahora los defaults locales viven en un bloque `local` que solo heredan development y test.
+- **Redis apuntando a `localhost` en producción.** Sin `REDIS_URL`, Sidekiq y ActionCable arrancaban igual y fallaban recién al encolar. Ahora el arranque de producción falla en `config/initializers/sidekiq.rb`.
 
 ### ENV o credentials: el trade-off
 
