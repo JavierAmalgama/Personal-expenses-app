@@ -145,5 +145,24 @@ RSpec.describe Movement, type: :model do
         it "filters by kind" do
             expect(Movement.of_kind("income")).to contain_exactly(october_income)
         end
+
+        describe ".matching_description" do
+            let!(:groceries) { create :movement, user: user, description: "Supermercado Día" }
+            let!(:discount) { create :movement, user: user, description: "Descuento 50% off" }
+
+            it "matches part of the description ignoring case" do
+                expect(Movement.matching_description("SUPER")).to contain_exactly(groceries)
+            end
+
+            it "matches % literally instead of as a wildcard" do
+                expect(Movement.matching_description("50%")).to contain_exactly(discount)
+                expect(Movement.matching_description("%")).to contain_exactly(discount)
+            end
+
+            it "escapes the quote so the text stays inside the string literal" do
+                sql = Movement.matching_description("') OR 1=1 --").to_sql
+                expect(sql).to include("ILIKE '%'') OR 1=1 --%'")
+            end
+        end
     end
 end

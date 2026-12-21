@@ -913,6 +913,16 @@
                 "expense"
               ]
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "super"
+            },
+            "description": "Case-insensitive search in the description"
           }
         ],
         "responses": {

@@ -37,6 +37,7 @@ class MovementsController < ApplicationController
         movements = movements.in_month(parsed_month) if params[:month].present?
         movements = movements.with_category(params[:category_id]) if params[:category_id].present?
         movements = movements.of_kind(validated_kind) if params[:kind].present?
+        movements = movements.matching_description(validated_query) if params[:q].present?
         movements
     end
 
@@ -45,6 +46,12 @@ class MovementsController < ApplicationController
 
         raise InvalidParameterError.new("kind must be one of: #{Movement::KINDS.keys.join(', ')}",
             details: { kind: params[:kind] })
+    end
+
+    def validated_query
+        return params[:q] if params[:q].is_a?(String)
+
+        raise InvalidParameterError.new("q must be a text", details: { q: params[:q] })
     end
 
     def movement_class

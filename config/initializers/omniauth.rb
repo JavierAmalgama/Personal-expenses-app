@@ -14,6 +14,7 @@ OmniAuth.config.on_failure = ->(env) { OauthController.action(:failure).call(env
 OmniAuth.config.logger = Rails.logger
 
 Rails.application.config.middleware.use OmniAuth::Builder do
-    provider :google_oauth2, ENV["GOOGLE_CLIENT_ID"], ENV["GOOGLE_CLIENT_SECRET"],
+    secrets = Rails.application.config.x.secrets
+    provider :google_oauth2, secrets.google_client_id, secrets.google_client_secret,
         scope: "openid,email,profile", prompt: "select_account"
 end

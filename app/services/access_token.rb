@@ -21,6 +21,6 @@ module AccessToken
     end
 
     def self.secret
-        ENV.fetch("JWT_SECRET") { Rails.application.secret_key_base }
+        Rails.application.config.x.secrets.jwt
     end
 end
