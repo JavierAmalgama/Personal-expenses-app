@@ -1,7 +1,7 @@
 class MovementSerializer < ActiveModel::Serializer
     attributes :id, :kind, :date, :description, :amount, :currency, :category_id, :category,
         :subcategory, :event_id, :event, :payment_method, :credit_card, :beneficiary, :notes, :shared,
-        :offset_data, :reimbursed_amount
+        :offset_data, :reimbursed_amount, :net_amount
 
     def amount
         format("%.2f", object.amount)
@@ -9,6 +9,10 @@ class MovementSerializer < ActiveModel::Serializer
 
     def reimbursed_amount
         format("%.2f", object.reimbursed_amount)
+    end
+
+    def net_amount
+        format("%.2f", object.net_amount) if object.is_a?(Expense)
     end
 
     def category

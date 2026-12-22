@@ -23,6 +23,26 @@ RSpec.describe Expense, type: :model do
         end
     end
 
+    describe "#net_amount" do
+        let(:expense) { build :expense, amount: 10_000, reimbursed_amount: reimbursed, shared: shared }
+
+        [
+            [ false, 0, "10000" ],
+            [ false, 4000, "6000" ],
+            [ true, 0, "5000" ],
+            [ true, 4000, "3000" ]
+        ].each do |shared_flag, reimbursed_total, net|
+            context "when shared is #{shared_flag} and #{reimbursed_total} was reimbursed" do
+                let(:shared) { shared_flag }
+                let(:reimbursed) { reimbursed_total }
+
+                it "is #{net}" do
+                    expect(expense.net_amount).to eq BigDecimal(net)
+                end
+            end
+        end
+    end
+
     describe "edits after being reimbursed" do
         let(:expense) { create :expense, amount: 10_000, currency: "ARS" }
 
